@@ -1,15 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using System.Security.Cryptography;
+using SecretSanta.ApiService.Services;
 
 namespace SecretSanta.ApiService.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
-    public class AssignmentsController(AppDbContext db) : ControllerBase
+    public class AssignmentsController(AppDbContext db, GameService games) : ControllerBase
     {
         private readonly AppDbContext _db = db;
 
@@ -26,82 +25,12 @@ namespace SecretSanta.ApiService.Controllers
             public List<UserGiftDto> RecieverGifts { get; set; } = recieverGifts;
         }
 
-        // Жеребьёвка для игры
         [HttpPost("draw/{gameId}")]
-        public async Task<IActionResult> Draw(int gameId)
+        public async Task<IActionResult> Draw(int gameId, CancellationToken ct)
         {
-            if (!this.TryGetCurrentUserId(out var userId))
-                return Unauthorized();
-
-            await using var transaction = await _db.Database.BeginTransactionAsync();
-
-            try
-            {
-                var game = await _db.Games
-                    .Include(g => g.UserGames)
-                    .ThenInclude(ug => ug.User)
-                    .FirstOrDefaultAsync(g => g.GameId == gameId);
-                if (game == null) return this.ApiError(StatusCodes.Status404NotFound, "game_not_found");
-
-                // Проверяем создателя
-                if (game.CreatorId != userId) return Forbid();
-                if (game.IsDrawn) return this.ApiError(StatusCodes.Status409Conflict, "game_already_drawn");
-
-                var participants = game.UserGames.Select(ug => ug.User).ToList();
-                if (participants.Count < 2) return this.ApiError(StatusCodes.Status400BadRequest, "not_enough_participants");
-
-                Shuffle(participants);
-
-                var giftsByUser = (await _db.UserGifts
-                        .Where(g => g.GameId == gameId)
-                        .ToListAsync())
-                    .GroupBy(g => g.UserId)
-                    .ToDictionary(group => group.Key, group => group.ToList());
-
-                for (var i = 0; i < participants.Count; i++)
-                {
-                    var giver = participants[i];
-                    var receiver = participants[(i + 1) % participants.Count];
-
-                    UserGift? selectedGift = null;
-                    if (giftsByUser.TryGetValue(receiver.UserId, out var gifts) && gifts.Count > 0)
-                        selectedGift = gifts[RandomNumberGenerator.GetInt32(gifts.Count)];
-
-                    _db.SantaAssignments.Add(new SantaAssignment
-                    {
-                        GameId = gameId,
-                        GiverUserId = giver.UserId,
-                        ReceiverUserId = receiver.UserId,
-                        CreatedAt = DateTime.UtcNow,
-                        SelectedGiftId = selectedGift?.UserGiftId
-                    });
-                }
-
-                game.IsDrawn = true;
-                await _db.SaveChangesAsync();
-                await transaction.CommitAsync();
-                return Ok();
-            }
-            catch (DbUpdateException exception) when (IsUniqueViolation(exception))
-            {
-                return this.ApiError(StatusCodes.Status409Conflict, "game_already_drawn");
-            }
+            if (!this.TryGetCurrentUserId(out var userId)) return Unauthorized();
+            return this.GameResult(await games.DrawAsync(gameId, userId, User.IsInRole("Admin"), ct: ct));
         }
-
-        private static void Shuffle<T>(IList<T> items)
-        {
-            for (var i = items.Count - 1; i > 0; i--)
-            {
-                var j = RandomNumberGenerator.GetInt32(i + 1);
-                (items[i], items[j]) = (items[j], items[i]);
-            }
-        }
-
-        private static bool IsUniqueViolation(DbUpdateException exception) =>
-            exception.InnerException is PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation
-            };
 
         // Посмотреть кому дарить
         [HttpGet("giver/{gameId}")]
@@ -141,3 +70,4 @@ namespace SecretSanta.ApiService.Controllers
         }
     }
 }
+

@@ -3,6 +3,7 @@
 @using System.Globalization
 @using System.Net.Http.Json
 @using SecretSanta.Web.Localization
+@using SecretSanta.Web.Models
 @inject IStringLocalizer<SharedResource> Localizer
 @inject IHttpClientFactory ClientFactory
 @inject IJSRuntime JS
@@ -19,6 +20,7 @@
     <nav class="primary-nav @(menuOpen ? "is-open" : null)" aria-label="@Localizer["NavigationMenu"]">
       <NavLink href="/" Match="NavLinkMatch.All">@Localizer["Home"]</NavLink>
       <NavLink href="/mygames">@Localizer["MyGames"]</NavLink>
+      @if (isAdmin) { <NavLink href="/admin">@Localizer["Administration"]</NavLink> }
     </nav>
     <div class="header-actions">
       <label class="visually-hidden" for="culture-select">@Localizer["Language"]</label>
@@ -60,11 +62,11 @@
 <div id="blazor-error-ui" role="alert">@Localizer["ConnectionLost"] <a href="" class="reload">@Localizer["Reload"]</a><button class="dismiss">×</button></div>
 
 @code {
-  private bool showAuth, registerMode, showPassword, authBusy, menuOpen, isLoggedIn;
+  private bool showAuth, registerMode, showPassword, authBusy, menuOpen, isLoggedIn, isAdmin;
   private string currentUserName = "", authError = "";
   private AuthModel auth = new();
   private string Initial => string.IsNullOrEmpty(currentUserName) ? "?" : currentUserName[..1].ToUpper(CultureInfo.CurrentCulture);
-  protected override async Task OnAfterRenderAsync(bool first) { if (!first) return; try { var token=await JS.InvokeAsync<string?>("localStorage.getItem","authToken"); if(!string.IsNullOrEmpty(token)){ var c=ClientFactory.CreateClient("api"); c.DefaultRequestHeaders.Authorization=new("Bearer",token); if((await c.GetAsync("api/auth/validate")).IsSuccessStatusCode){currentUserName=await JS.InvokeAsync<string>("localStorage.getItem","username")??"";isLoggedIn=true;} else await ClearAuth(); } } catch {} StateHasChanged(); }
+  protected override async Task OnAfterRenderAsync(bool first) { if (!first) return; try { var token=await JS.InvokeAsync<string?>("localStorage.getItem","authToken"); if(!string.IsNullOrEmpty(token)){ var c=ClientFactory.CreateClient("api"); c.DefaultRequestHeaders.Authorization=new("Bearer",token); using var response=await c.GetAsync("api/auth/validate");if(response.IsSuccessStatusCode){isAdmin=(await response.Content.ReadFromJsonAsync<AccountStatus>())?.IsAdmin==true;currentUserName=await JS.InvokeAsync<string>("localStorage.getItem","username")??"";isLoggedIn=true;} else await ClearAuth(); } } catch {} StateHasChanged(); }
   private void OpenAuth(){showAuth=true;authError="";}
   private void CloseAuth()=>showAuth=false;
   private void SetMode(bool value){registerMode=value;authError="";}
@@ -72,8 +74,9 @@
   private void ChangeCulture(ChangeEventArgs e){var culture=e.Value?.ToString()??"ru-RU";var u=new Uri(Nav.Uri);Nav.NavigateTo($"culture/set?culture={Uri.EscapeDataString(culture)}&redirectUri={Uri.EscapeDataString(u.PathAndQuery)}",true);}
   private async Task SubmitAuthAsync(){ if(authBusy)return; authBusy=true;authError="";try {var c=ClientFactory.CreateClient("api"); if(registerMode){var rr=await c.PostAsJsonAsync("api/auth/register",new{DisplayName=auth.Identifier,Password=auth.Password});if(!rr.IsSuccessStatusCode){authError=Localizer[await ApiErrorReader.ReadCodeAsync(rr)];return;}} var r=await c.PostAsJsonAsync("api/auth/login",new{Identifier=auth.Identifier,Password=auth.Password});if(!r.IsSuccessStatusCode){authError=Localizer[await ApiErrorReader.ReadCodeAsync(r)];return;}var result=await r.Content.ReadFromJsonAsync<LoginResult>();if(result is null){authError=Localizer["AuthError"];return;}await JS.InvokeVoidAsync("localStorage.setItem","authToken",result.Token);await JS.InvokeVoidAsync("localStorage.setItem","username",result.User.DisplayName);await JS.InvokeVoidAsync("localStorage.setItem","userId",result.User.UserId.ToString());Nav.NavigateTo(Nav.Uri,true);}catch{authError=Localizer["ConnectionError"];}finally{authBusy=false;}}
   private async Task LogoutAsync(){await ClearAuth();Nav.NavigateTo("/",true);}
-  private async Task ClearAuth(){try{await JS.InvokeVoidAsync("localStorage.removeItem","authToken");await JS.InvokeVoidAsync("localStorage.removeItem","username");await JS.InvokeVoidAsync("localStorage.removeItem","userId");}catch{}isLoggedIn=false;}
+  private async Task ClearAuth(){try{await JS.InvokeVoidAsync("localStorage.removeItem","authToken");await JS.InvokeVoidAsync("localStorage.removeItem","username");await JS.InvokeVoidAsync("localStorage.removeItem","userId");}catch{}isLoggedIn=false;isAdmin=false;}
   private sealed class AuthModel { [System.ComponentModel.DataAnnotations.Required] public string Identifier{get;set;}=""; [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MinLength(8)] public string Password{get;set;}=""; }
   private sealed class LoginResult { public UserResult User{get;set;}=new();public string Token{get;set;}=""; }
   private sealed class UserResult {public int UserId{get;set;}public string DisplayName{get;set;}="";}
 }
+

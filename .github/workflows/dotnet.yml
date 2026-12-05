@@ -32,6 +32,8 @@ jobs:
           dotnet ef migrations has-pending-model-changes --configuration Release --no-build
       - name: Test
         run: dotnet test SecretSanta.slnx --configuration Release --no-build --logger trx --results-directory TestResults
+      - name: Verify browser time zones
+        run: node tests/browser-time.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -62,10 +64,12 @@ jobs:
           POSTGRES_PASSWORD: ci-only-password
           JWT__KEY: ci-only-signing-key-at-least-32-bytes-long
           WEB_PORT: 8080
+          SECRETSANTA_RUN_INTEGRATION_TESTS: 1
         run: |
           trap 'docker compose logs; docker compose down --volumes --remove-orphans' EXIT
           docker compose up --build --detach --wait --wait-timeout 240
           curl --fail --show-error --silent http://127.0.0.1:8080/health
+          python3 tests/game-administration.py
 
   images:
     needs: verify
@@ -116,3 +120,4 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           provenance: mode=max
           sbom: true
+

@@ -555,4 +555,57 @@
   <data name="WishSaved" xml:space="preserve">
     <value>Wish saved.</value>
   </data>
+  <data name="Administration" xml:space="preserve"><value>Administration</value></data>
+  <data name="AdministrationIntro" xml:space="preserve"><value>Manage users, access and all games in one place.</value></data>
+  <data name="AdminAccessRequired" xml:space="preserve"><value>Administrator access required</value></data>
+  <data name="AdminAccessHint" xml:space="preserve"><value>Sign in with an administrator account.</value></data>
+  <data name="Users" xml:space="preserve"><value>Users</value></data>
+  <data name="Games" xml:space="preserve"><value>Games</value></data>
+  <data name="Search" xml:space="preserve"><value>Search</value></data>
+  <data name="SearchUsersHint" xml:space="preserve"><value>Name or email</value></data>
+  <data name="SearchGamesHint" xml:space="preserve"><value>Game name</value></data>
+  <data name="Email" xml:space="preserve"><value>Email</value></data>
+  <data name="RealName" xml:space="preserve"><value>Full name</value></data>
+  <data name="Role" xml:space="preserve"><value>Role</value></data>
+  <data name="Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="AdministratorRole" xml:space="preserve"><value>Administrator</value></data>
+  <data name="UserRole" xml:space="preserve"><value>User</value></data>
+  <data name="Blocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="EditUser" xml:space="preserve"><value>Edit user</value></data>
+  <data name="AllowAdminAccess" xml:space="preserve"><value>Administrator access</value></data>
+  <data name="BlockAccount" xml:space="preserve"><value>Block sign-in</value></data>
+  <data name="BlockAccountHint" xml:space="preserve"><value>Blocking immediately revokes access. Game membership remains; remove the participant before the draw if needed.</value></data>
+  <data name="SaveChanges" xml:space="preserve"><value>Save changes</value></data>
+  <data name="ChangesSaved" xml:space="preserve"><value>Changes saved.</value></data>
+  <data name="ManageGame" xml:space="preserve"><value>Manage</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="DeleteGame" xml:space="preserve"><value>Delete game</value></data>
+  <data name="DeleteGameConfirm" xml:space="preserve"><value>Delete “{0}” including memberships, invitations, game wishes and assignments? User accounts will remain. This cannot be undone.</value></data>
+  <data name="GameDeleted" xml:space="preserve"><value>Game deleted.</value></data>
+  <data name="NoResults" xml:space="preserve"><value>No results.</value></data>
+  <data name="PreviousPage" xml:space="preserve"><value>Previous</value></data>
+  <data name="NextPage" xml:space="preserve"><value>Next</value></data>
+  <data name="PageOf" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="GameSettings" xml:space="preserve"><value>Game settings</value></data>
+  <data name="AutomaticStart" xml:space="preserve"><value>Automatic start</value></data>
+  <data name="AutomaticStartHint" xml:space="preserve"><value>Optional. The server will run the draw at this time. Leave empty for a manual start.</value></data>
+  <data name="AutomaticStartWaitingHint" xml:space="preserve"><value>Checked every 30 seconds. With fewer than two participants, the game waits for another participant.</value></data>
+  <data name="BrowserTimeZone" xml:space="preserve"><value>Your browser time zone: {0}</value></data>
+  <data name="ManualStart" xml:space="preserve"><value>Manual</value></data>
+  <data name="RemoveParticipant" xml:space="preserve"><value>Remove participant</value></data>
+  <data name="RemoveParticipantNamed" xml:space="preserve"><value>Remove participant {0}</value></data>
+  <data name="RemoveParticipantConfirm" xml:space="preserve"><value>Remove {0} from this game? Their wishes in this game will also be deleted. Their account will remain.</value></data>
+  <data name="AdminGameViewHint" xml:space="preserve"><value>You are managing this game as an administrator. Each participant can see only their own recipient.</value></data>
+  <data name="BackToAdministration" xml:space="preserve"><value>Back to administration</value></data>
+  <data name="start_date_must_be_future" xml:space="preserve"><value>The automatic start must be in the future.</value></data>
+  <data name="invalid_local_time" xml:space="preserve"><value>This local time does not exist. Choose another date or time.</value></data>
+  <data name="cannot_remove_creator" xml:space="preserve"><value>The organizer cannot be removed from their game.</value></data>
+  <data name="participant_not_found" xml:space="preserve"><value>Participant already removed or not found.</value></data>
+  <data name="user_not_found" xml:space="preserve"><value>User not found.</value></data>
+  <data name="cannot_change_own_access" xml:space="preserve"><value>You cannot block yourself or remove your own administrator access.</value></data>
+  <data name="last_admin_required" xml:space="preserve"><value>At least one active administrator must remain.</value></data>
+  <data name="game_not_due" xml:space="preserve"><value>The automatic start time has not arrived.</value></data>
 </root>

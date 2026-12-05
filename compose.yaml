@@ -39,6 +39,7 @@ services:
       target: final
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      Admin__BootstrapUserId: ${ADMIN_USER_ID:-0}
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       Jwt__Key: ${JWT__KEY}
       Jwt__Issuer: ${JWT__ISSUER:-SecretSanta}
@@ -84,3 +85,4 @@ services:
 volumes:
   postgres_data:
   web_dataprotection:
+

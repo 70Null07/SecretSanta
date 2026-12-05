@@ -34,7 +34,76 @@ docker compose up --build
 Open <http://localhost:8080>. Change `WEB_PORT` in `.env` if that port is in use.
 PostgreSQL and the API are available only on the internal Compose network.
 
-## Services
+## Game management and automatic starts
+
+Organizers and administrators can remove participants from the game page **before
+the draw**. A confirmation explains that the participant's wishes for that game
+are removed as well; their account and other games remain. The organizer cannot
+be removed. This is removal, not a ban: someone with the invitation link can join
+again while the game is still open. After the draw, membership, game settings and
+assignments are immutable.
+
+The create-game form includes an optional automatic start date and time. The
+game settings form can reschedule or clear it before the draw. Dates are entered
+and displayed in the **browser's time zone**, identified next to the field, and
+stored in UTC. The API checks deadlines every 30 seconds; the browser can be
+closed. Overdue games are picked up after an API restart. With fewer than two
+participants a game stays open until another participant joins, or an organizer
+changes/cancels its schedule. A game with no date starts manually. The game page
+refreshes its status every 15 seconds while open.
+
+Manual starts, automatic starts, joining, removal and game edits use PostgreSQL
+row locks and transactions. Multiple API instances cannot draw the same game
+twice or change the participant set halfway through a draw.
+
+## Administration
+
+The **Administration** navigation item and `/admin` page are available to
+administrators. They provide:
+
+- Searchable, paginated lists of all users and games.
+- Editing of display names, full names, email, administrator access and account
+  blocking. Password hashes are never returned.
+- Game settings, schedules, invitations, participant removal and manual starts
+  through the game page.
+- Game deletion with confirmation, including its memberships, invitations,
+  wishes and assignments. User accounts remain.
+
+An administrator does not gain access to other participants' secret recipients.
+Blocking revokes API access on the next request, including requests using an
+already issued token. Role changes also take effect without a new token. Blocking
+does not silently remove someone from existing games; remove them separately
+before the draw if needed. Administrators cannot block or demote themselves, and
+at least one active administrator must remain.
+
+### Assign the first administrator
+
+No registered user is automatically an administrator. To bootstrap an existing
+deployment after applying the new migration:
+
+1. Register/sign in with the account you want to make administrator.
+2. In that browser's developer console, read its numerical ID:
+   `localStorage.getItem("userId")`.
+3. Set `ADMIN_USER_ID=<that ID>` in the deployment's `.env` and recreate the API:
+
+   ```bash
+   docker compose up -d --no-deps --force-recreate api
+   ```
+
+4. Reload the website; **Administration** appears in the navigation. Set
+   `ADMIN_USER_ID=0` again after the successful bootstrap.
+
+The setting maps to `Admin:BootstrapUserId` for Aspire/other hosts. It promotes
+only an existing, unblocked account and only when no active administrator exists.
+An invalid ID in that situation stops API startup with an explicit configuration
+error. Additional administrators are managed in the admin page. Concurrent
+bootstrap/role updates are serialized in PostgreSQL.
+
+The additive `202612050001_GameAdministration` migration adds the date and account
+flags. Existing games keep manual starts and existing users start without admin
+rights. Deploy with the usual one-shot migration job before updating the API.
+
+## Service reference
 
 - `postgres`: PostgreSQL 18 with a readiness check and the `postgres_data` volume.
 - `migrate`: applies committed EF Core migrations and exits.
@@ -123,12 +192,18 @@ dotnet user-secrets set "Jwt:Key" "<at-least-32-byte-random-key>" \
 dotnet restore SecretSanta.slnx
 dotnet build SecretSanta.slnx --configuration Release --no-restore
 dotnet test SecretSanta.slnx --configuration Release --no-build
+node tests/browser-time.cjs
 docker compose config --quiet
 docker compose build
 ```
 
 CI additionally starts the complete Compose stack against a fresh PostgreSQL
 volume and requires the Web/API health dependency chain to become ready.
+It then runs `tests/game-administration.py` against that disposable database:
+authorization, bootstrap, token revocation, participant removal, concurrent draws,
+UTC schedules, restart recovery and deletion cascades. These integration checks
+modify data and restart the API; run them only on a disposable stack with
+`SECRETSANTA_RUN_INTEGRATION_TESTS=1`.
 
 Health endpoints are available at `/alive` for process liveness and `/health`
 for readiness. API readiness includes its PostgreSQL connection.
@@ -237,3 +312,4 @@ is compatible with the migrated schema. Use additive expand/contract migrations
 so the previous application remains usable during the rollback window. For a
 destructive incompatible schema change, prefer a forward fix or a rehearsed
 database restore, explicitly accounting for data written after the backup.
+

@@ -1,0 +1,63 @@
+@using SecretSanta.Web.Localization
+@using SecretSanta.Web.Models
+@inject IStringLocalizer<SharedResource> Localizer
+@inject IHttpClientFactory ClientFactory
+<section class="panel">
+    <div class="panel-heading"><h2>@Localizer["Participants"]</h2><span>@Game.Members.Count</span></div>
+    @if (!string.IsNullOrEmpty(error)) { <div class="notice notice-error" role="alert">@error</div> }
+    <ul class="participant-list">
+        @foreach (var person in Game.Members)
+        {
+            <li @key="person.UserId">
+                <span class="avatar">@(string.IsNullOrEmpty(person.DisplayName) ? "?" : person.DisplayName[..1].ToUpper())</span>
+                <strong>@person.DisplayName</strong>
+                @if (person.UserId == CurrentUserId) { <small>@Localizer["You"]</small> }
+                @if (CanManage && !Game.IsDrawn && person.UserId != Game.CreatorId)
+                {
+                    <button class="icon-button" disabled="@busy" @onclick="() => pending = person" aria-label="@Localizer["RemoveParticipantNamed", person.DisplayName]">×</button>
+                }
+            </li>
+        }
+    </ul>
+</section>
+@if (pending is not null)
+{
+    <div class="dialog-backdrop">
+        <section class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="remove-participant-title">
+            <h2 id="remove-participant-title">@Localizer["RemoveParticipant"]</h2>
+            <p>@Localizer["RemoveParticipantConfirm", pending.DisplayName]</p>
+            <div class="dialog-actions">
+                <button class="btn btn-secondary" disabled="@busy" @onclick="() => pending = null">@Localizer["Cancel"]</button>
+                <button class="btn btn-danger" disabled="@busy" @onclick="RemoveAsync">@Localizer["RemoveParticipant"]</button>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameListDto Game { get; set; } = null!;
+    [Parameter, EditorRequired] public string Token { get; set; } = "";
+    [Parameter] public int CurrentUserId { get; set; }
+    [Parameter] public bool CanManage { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+    private ParticipantDto? pending;
+    private bool busy;
+    private string error = "";
+
+    private async Task RemoveAsync()
+    {
+        if (pending is null || busy) return;
+        busy = true;
+        error = "";
+        try
+        {
+            using var client = ClientFactory.CreateClient("api");
+            client.DefaultRequestHeaders.Authorization = new("Bearer", Token);
+            using var response = await client.DeleteAsync($"api/games/{Game.GameId}/participants/{pending.UserId}");
+            if (!response.IsSuccessStatusCode) error = Localizer[await ApiErrorReader.ReadCodeAsync(response)];
+            await OnChanged.InvokeAsync();
+        }
+        catch { error = Localizer["ConnectionError"]; }
+        finally { busy = false; pending = null; }
+    }
+}

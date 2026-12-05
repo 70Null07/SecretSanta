@@ -64,6 +64,7 @@ namespace SecretSanta.ApiService
                 .IsUnique();
 
             modelBuilder.Entity<Game>().Property(game => game.Name).HasMaxLength(200);
+            modelBuilder.Entity<Game>().HasIndex(game => new { game.IsDrawn, game.AutoStartAt });
             modelBuilder.Entity<Game>()
                 .HasOne(game => game.Creator)
                 .WithMany()
@@ -145,6 +146,7 @@ namespace SecretSanta.ApiService
         public string Name { get; set; } = null!;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public bool IsDrawn { get; set; } = false;
+        public DateTime? AutoStartAt { get; set; }
         public int CreatorId { get; set; }
         public int GiftCost { get; set; }
         public User Creator { get; set; } = null!;
@@ -176,6 +178,8 @@ namespace SecretSanta.ApiService
         public string? Email { get; set; }
         public string? NormalizedEmail { get; set; }
         public bool IsAnonymous { get; set; } = true;
+        public bool IsAdmin { get; set; }
+        public bool IsBlocked { get; set; }
         public string? PasswordHash { get; set; }
         public ICollection<UserGame> UserGames { get; set; } = new List<UserGame>();
         public ICollection<Wish> Wishes { get; set; } = new List<Wish>();
@@ -265,3 +269,4 @@ namespace SecretSanta.ApiService
 
 
 }
+

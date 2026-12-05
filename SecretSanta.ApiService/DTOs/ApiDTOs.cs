@@ -14,6 +14,7 @@ namespace SecretSanta.ApiService.DTOs
         public string Name { get; set; } = null!;
         public DateTime CreatedAt { get; set; }
         public bool IsDrawn { get; set; }
+        public DateTime? AutoStartAt { get; set; }
         public int ParticipantCount { get; set; }
         public int GiftCost { get; set; }
     }
@@ -24,10 +25,12 @@ namespace SecretSanta.ApiService.DTOs
         public string Name { get; set; } = null!;
         public DateTime CreatedAt { get; set; }
         public bool IsDrawn { get; set; }
+        public DateTime? AutoStartAt { get; set; }
         public bool IsAnonymous { get; set; }
         public int CreatorId { get; set; }
         public int GiftCost { get; set; }
         public List<string> Participants { get; set; } = new();
+        public List<ParticipantDto> Members { get; set; } = new();
     }
     public class UserDto
     {
@@ -59,6 +62,7 @@ namespace SecretSanta.ApiService.DTOs
         [Required, StringLength(200)] public string Name { get; set; } = null!;
         [Range(0, int.MaxValue)]
         public int GiftCost { get; set; }
+        public DateTimeOffset? AutoStartAt { get; set; }
     }
 
     public class CreateWishRequest
@@ -67,3 +71,4 @@ namespace SecretSanta.ApiService.DTOs
         public string WishText { get; set; } = null!;
     }
 }
+
