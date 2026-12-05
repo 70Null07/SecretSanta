@@ -74,7 +74,7 @@ namespace SecretSanta.ApiService.Controllers
                             u.NormalizedDisplayName == normalizedIdentifier)
                 .FirstOrDefaultAsync();
 
-            if (user == null)
+            if (user == null || user.IsBlocked)
                 return this.ApiError(StatusCodes.Status401Unauthorized, "invalid_credentials");
 
             var verify = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash ?? "", req.Password);
@@ -101,7 +101,8 @@ namespace SecretSanta.ApiService.Controllers
         [Authorize]
         public IActionResult ValidateToken()
         {
-            return Ok(new { Valid = true });
+            return Ok(new { Valid = true, IsAdmin = User.IsInRole("Admin") });
         }
     }
 }
+

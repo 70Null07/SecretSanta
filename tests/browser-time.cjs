@@ -1,0 +1,20 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const path = require("node:path");
+const context = { window: {}, Intl, Date, document: { documentElement: { lang: "en-US" } } };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../SecretSanta.Web/wwwroot/js/site.js"), "utf8"), context);
+const time = context.window.secretSanta;
+
+process.env.TZ = "Asia/Krasnoyarsk";
+assert.equal(time.toUtcIso("2026-12-25T18:30"), "2026-12-25T11:30:00.000Z");
+assert.equal(time.toLocalInput("2026-12-25T11:30:00Z"), "2026-12-25T18:30");
+process.env.TZ = "UTC";
+assert.equal(time.toUtcIso("2026-12-25T18:30"), "2026-12-25T18:30:00.000Z");
+process.env.TZ = "Europe/Berlin";
+assert.equal(time.toUtcIso("2026-12-25T18:30"), "2026-12-25T17:30:00.000Z");
+assert.equal(time.toUtcIso("2027-03-28T02:30"), null);
+assert.equal(time.toUtcIso("2026-02-30T12:00"), null);
+assert.equal(time.toUtcIso("invalid"), null);
+assert.equal(time.toUtcIso(""), null);
+console.log("Browser time conversions passed (UTC, Krasnoyarsk, Berlin and DST gap).");

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecretSanta.ApiService.DTOs;
+using SecretSanta.ApiService.Services;
 
 namespace SecretSanta.ApiService.Controllers
 {
@@ -18,7 +19,8 @@ namespace SecretSanta.ApiService.Controllers
             if (!this.TryGetCurrentUserId(out var userId))
                 return Unauthorized();
 
-            var game = await _db.Games.FindAsync(gameId);
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+            var game = await GameService.LockAsync(_db, gameId);
             if (game == null) return this.ApiError(StatusCodes.Status404NotFound, "game_not_found");
 
             if (!await CanAccessGame(gameId, userId))
@@ -33,6 +35,7 @@ namespace SecretSanta.ApiService.Controllers
             };
             _db.UserGifts.Add(gift);
             await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
             return Ok(dto);
         }
 
@@ -67,7 +70,8 @@ namespace SecretSanta.ApiService.Controllers
             if (!this.TryGetCurrentUserId(out var userId))
                 return Unauthorized();
 
-            if (!await _db.Games.AnyAsync(g => g.GameId == gameId))
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+            if (await GameService.LockAsync(_db, gameId) is null)
                 return this.ApiError(StatusCodes.Status404NotFound, "game_not_found");
 
             if (!await CanAccessGame(gameId, userId))
@@ -83,6 +87,7 @@ namespace SecretSanta.ApiService.Controllers
 
             _db.UserGifts.Remove(gift);
             await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return Ok();
         }
@@ -93,3 +98,4 @@ namespace SecretSanta.ApiService.Controllers
 
     }
 }
+

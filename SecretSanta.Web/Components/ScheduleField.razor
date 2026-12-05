@@ -1,0 +1,23 @@
+@using SecretSanta.Web.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+@inject IJSRuntime JS
+<div class="field">
+    <label for="@id">@Localizer["AutomaticStart"]</label>
+    <InputDate TValue="DateTime?" id="@id" Type="InputDateType.DateTimeLocal" step="60" Value="Value" ValueChanged="ValueChanged"
+               ValueExpression="@(() => Value)" />
+    <small>@Localizer["AutomaticStartHint"]</small>
+    <small>@Localizer["BrowserTimeZone", timeZone]</small>
+</div>
+
+@code {
+    [Parameter] public DateTime? Value { get; set; }
+    [Parameter] public EventCallback<DateTime?> ValueChanged { get; set; }
+    private readonly string id = $"schedule-{Guid.NewGuid():N}";
+    private string timeZone = "";
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        timeZone = await JS.InvokeAsync<string>("secretSanta.timeZone");
+        StateHasChanged();
+    }
+}

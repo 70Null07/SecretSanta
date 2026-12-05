@@ -1,0 +1,104 @@
+@page "/admin"
+@using SecretSanta.Web.Localization
+@using SecretSanta.Web.Models
+@inject IStringLocalizer<SharedResource> Localizer
+<PageTitle>@Localizer["Administration"]</PageTitle>
+<section class="page-section"><div class="shell">
+    <div class="page-heading"><div><p class="eyebrow">SecretSanta</p><h1>@Localizer["Administration"]</h1><p>@Localizer["AdministrationIntro"]</p></div></div>
+    @if (!string.IsNullOrEmpty(message)) { <div class="notice @(failed ? "notice-error" : "notice-success")" role="status">@message</div> }
+    @if (!authorized && !busy)
+    {
+        <div class="empty-state"><h2>@Localizer["AdminAccessRequired"]</h2><p>@Localizer["AdminAccessHint"]</p></div>
+    }
+    @if (authorized)
+    {
+        <div class="admin-toolbar">
+            <div class="segmented">
+                <button class="@(showUsers ? "active" : null)" disabled="@busy" @onclick="() => SwitchAsync(true)">@Localizer["Users"]</button>
+                <button class="@(!showUsers ? "active" : null)" disabled="@busy" @onclick="() => SwitchAsync(false)">@Localizer["Games"]</button>
+            </div>
+            <div class="admin-search">
+                <label class="visually-hidden" for="admin-search">@Localizer["Search"]</label>
+                <input id="admin-search" type="search" @bind="search" @onkeydown="SearchKeyAsync" placeholder="@Localizer[showUsers ? "SearchUsersHint" : "SearchGamesHint"]" />
+                <button class="btn btn-secondary" disabled="@busy" @onclick="SearchAsync">@Localizer["Search"]</button>
+            </div>
+            @if (!showUsers) { <a class="btn btn-primary" href="/mygames?create=true">@Localizer["CreateGame"]</a> }
+        </div>
+        @if (showUsers)
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <caption class="visually-hidden">@Localizer["Users"]</caption>
+                    <thead><tr><th>ID</th><th>@Localizer["DisplayName"]</th><th>@Localizer["Email"]</th><th>@Localizer["Role"]</th><th>@Localizer["Status"]</th><th>@Localizer["Games"]</th><th>@Localizer["Actions"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var person in users.Items)
+                        {
+                            <tr @key="person.UserId">
+                                <td>@person.UserId</td><td><strong>@person.DisplayName</strong><small>@person.RealName</small></td><td>@person.Email</td>
+                                <td>@Localizer[person.IsAdmin ? "AdministratorRole" : "UserRole"]</td>
+                                <td><span class="status-pill @(person.IsBlocked ? "status-blocked" : "status-open")">@Localizer[person.IsBlocked ? "Blocked" : "Active"]</span></td>
+                                <td>@person.GameCount</td><td><button class="btn btn-secondary btn-small" disabled="@busy" @onclick="() => editUser = person.Copy()">@Localizer["Edit"]</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <caption class="visually-hidden">@Localizer["Games"]</caption>
+                    <thead><tr><th>ID</th><th>@Localizer["GameName"]</th><th>@Localizer["Status"]</th><th>@Localizer["Participants"]</th><th>@Localizer["AutomaticStart"]</th><th>@Localizer["Actions"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in games.Items)
+                        {
+                            <tr @key="item.GameId">
+                                <td>@item.GameId</td><td><strong>@item.Name</strong><small>@Localizer["Budget"]: @item.GiftCost.ToString("N0")</small></td>
+                                <td>@Localizer[item.IsDrawn ? "DrawCompleted" : "CollectingParticipants"]</td><td>@item.Members.Count</td>
+                                <td>@if (item.AutoStartAt is DateTime startsAt) { <LocalDateTime Value="startsAt" /> } else { <span>@Localizer["ManualStart"]</span> }</td>
+                                <td><div class="admin-row-actions"><a class="btn btn-secondary btn-small" href="@($"/games/{item.GameId}")">@Localizer["ManageGame"]</a><button class="btn btn-danger btn-small" disabled="@busy" @onclick="() => pendingDelete = item">@Localizer["Delete"]</button></div></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (Total == 0 && !busy) { <div class="inline-empty">@Localizer["NoResults"]</div> }
+        <div class="admin-pagination">
+            <button class="btn btn-secondary" disabled="@(busy || page <= 1)" @onclick="() => ChangePageAsync(-1)">@Localizer["PreviousPage"]</button>
+            <span>@Localizer["PageOf", page, Math.Max(1, (Total + 24) / 25)]</span>
+            <button class="btn btn-secondary" disabled="@(busy || page * 25 >= Total)" @onclick="() => ChangePageAsync(1)">@Localizer["NextPage"]</button>
+        </div>
+    }
+    @if (busy) { <div class="loading-state" role="status"><span class="spinner"></span><p>@Localizer["PleaseWait"]</p></div> }
+</div></section>
+@if (editUser is not null)
+{
+    <div class="dialog-backdrop">
+        <section class="dialog admin-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-user-title">
+            <h2 id="edit-user-title">@Localizer["EditUser"] · @editUser.UserId</h2>
+            @if (!string.IsNullOrEmpty(formError)) { <div class="notice notice-error" role="alert">@formError</div> }
+            <EditForm Model="editUser" OnValidSubmit="SaveUserAsync" FormName="admin-user">
+                <DataAnnotationsValidator /><ValidationSummary />
+                <div class="field"><label for="user-display-name">@Localizer["DisplayName"]</label><InputText id="user-display-name" @bind-Value="editUser.DisplayName" maxlength="100" /></div>
+                <div class="field"><label for="user-real-name">@Localizer["RealName"]</label><InputText id="user-real-name" @bind-Value="editUser.RealName" maxlength="200" /></div>
+                <div class="field"><label for="user-email">@Localizer["Email"]</label><InputText id="user-email" type="email" @bind-Value="editUser.Email" maxlength="320" /></div>
+                <label class="check-field"><InputCheckbox @bind-Value="editUser.IsAdmin" disabled="@(editUser.UserId == userId)" /> @Localizer["AllowAdminAccess"]</label>
+                <label class="check-field"><InputCheckbox @bind-Value="editUser.IsBlocked" disabled="@(editUser.UserId == userId)" /> @Localizer["BlockAccount"]</label>
+                <p class="muted">@Localizer["BlockAccountHint"]</p>
+                <div class="dialog-actions"><button type="button" class="btn btn-secondary" disabled="@saving" @onclick="CloseEdit">@Localizer["Cancel"]</button><button type="submit" class="btn btn-primary" disabled="@saving">@Localizer["SaveChanges"]</button></div>
+            </EditForm>
+        </section>
+    </div>
+}
+@if (pendingDelete is not null)
+{
+    <div class="dialog-backdrop">
+        <section class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-game-title">
+            <h2 id="delete-game-title">@Localizer["DeleteGame"]</h2><p>@Localizer["DeleteGameConfirm", pendingDelete.Name]</p>
+            @if (!string.IsNullOrEmpty(formError)) { <div class="notice notice-error" role="alert">@formError</div> }
+            <div class="dialog-actions"><button class="btn btn-secondary" disabled="@saving" @onclick="CloseDelete">@Localizer["Cancel"]</button><button class="btn btn-danger" disabled="@saving" @onclick="DeleteGameAsync">@Localizer["DeleteGame"]</button></div>
+        </section>
+    </div>
+}

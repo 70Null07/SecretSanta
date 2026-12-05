@@ -58,6 +58,10 @@ builder.Services.AddAuthentication("Bearer")
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key)),
             ClockSkew = TimeSpan.FromMinutes(1)
         };
+        options.Events = new Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerEvents
+        {
+            OnTokenValidated = TokenAccountValidator.ValidateAsync
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -76,6 +80,9 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 builder.Services.AddScoped<JwtService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<GameService>();
+builder.Services.AddHostedService<ScheduledGameStarter>();
 
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>
@@ -105,6 +112,8 @@ if (app.Environment.IsDevelopment())
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await dbContext.Database.MigrateAsync();
 }
+
+await AdminAccounts.BootstrapAsync(app.Services, app.Configuration);
 
 app.MapDefaultEndpoints();
 // Configure the HTTP request pipeline.
@@ -136,3 +145,6 @@ public static class AuthenticationRateLimitPartition
         return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
     }
 }
+
+public partial class Program { }
+
