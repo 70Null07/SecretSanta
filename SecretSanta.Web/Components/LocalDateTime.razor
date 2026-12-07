@@ -1,5 +1,5 @@
 @inject IJSRuntime JS
-<time datetime="@Value.ToString("O", CultureInfo.InvariantCulture)">@text</time>
+<time datetime="@Value.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@text</time>
 
 @code {
     [Parameter] public DateTime Value { get; set; }
