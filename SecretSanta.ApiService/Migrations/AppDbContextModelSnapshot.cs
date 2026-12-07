@@ -24,6 +24,8 @@ public sealed class AppDbContextModelSnapshot : ModelSnapshot
             b.Property<string>(x => x.Email).HasMaxLength(320).HasColumnType("character varying(320)");
             b.Property<string>(x => x.NormalizedEmail).HasMaxLength(320).HasColumnType("character varying(320)");
             b.Property<bool>(x => x.IsAnonymous).HasColumnType("boolean");
+            b.Property<bool>(x => x.IsAdmin).HasColumnType("boolean");
+            b.Property<bool>(x => x.IsBlocked).HasColumnType("boolean");
             b.Property<string>(x => x.PasswordHash).HasColumnType("text");
             b.HasKey(x => x.UserId);
             b.HasIndex(x => x.NormalizedDisplayName).IsUnique();
@@ -37,10 +39,12 @@ public sealed class AppDbContextModelSnapshot : ModelSnapshot
             b.Property<string>(x => x.Name).IsRequired().HasMaxLength(200).HasColumnType("character varying(200)");
             b.Property<DateTime>(x => x.CreatedAt).HasColumnType("timestamp with time zone");
             b.Property<bool>(x => x.IsDrawn).HasColumnType("boolean");
+            b.Property<DateTime?>(x => x.AutoStartAt).HasColumnType("timestamp with time zone");
             b.Property<int>(x => x.CreatorId).HasColumnType("integer");
             b.Property<int>(x => x.GiftCost).HasColumnType("integer");
             b.HasKey(x => x.GameId);
             b.HasIndex(x => x.CreatorId);
+            b.HasIndex(x => new { x.IsDrawn, x.AutoStartAt });
             b.HasOne(x => x.Creator).WithMany().HasForeignKey(x => x.CreatorId).OnDelete(DeleteBehavior.Restrict);
             b.ToTable("Games");
         });
@@ -142,3 +146,4 @@ public sealed class AppDbContextModelSnapshot : ModelSnapshot
         });
     }
 }
+

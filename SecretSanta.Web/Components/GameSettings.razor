@@ -1,0 +1,69 @@
+@using System.ComponentModel.DataAnnotations
+@using SecretSanta.Web.Localization
+@using SecretSanta.Web.Models
+@inject IStringLocalizer<SharedResource> Localizer
+@inject IHttpClientFactory ClientFactory
+@inject IJSRuntime JS
+<section class="panel">
+    <h2>@Localizer["GameSettings"]</h2>
+    @if (!string.IsNullOrEmpty(message)) { <div class="notice @(failed ? "notice-error" : "notice-success")" role="status">@message</div> }
+    @if (ready)
+    {
+        <EditForm Model="edit" OnValidSubmit="SaveAsync" FormName="game-settings">
+            <DataAnnotationsValidator />
+            <div class="field"><label for="edit-game-name">@Localizer["GameName"]</label><InputText id="edit-game-name" @bind-Value="edit.Name" maxlength="200" /><ValidationMessage For="() => edit.Name" /></div>
+            <div class="field"><label for="edit-game-cost">@Localizer["GiftCostUpTo"]</label><InputNumber id="edit-game-cost" @bind-Value="edit.GiftCost" min="0" /><ValidationMessage For="() => edit.GiftCost" /></div>
+            <ScheduleField @bind-Value="edit.LocalStart" />
+            <button type="submit" class="btn btn-secondary btn-block" disabled="@busy">@Localizer["SaveChanges"]</button>
+        </EditForm>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public GameListDto Game { get; set; } = null!;
+    [Parameter, EditorRequired] public string Token { get; set; } = "";
+    [Parameter] public EventCallback OnChanged { get; set; }
+    private EditModel edit = new();
+    private int? loadedId;
+    private bool ready, busy, failed;
+    private string message = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (loadedId == Game.GameId) return;
+        loadedId = Game.GameId;
+        edit = new() { Name = Game.Name, GiftCost = Game.GiftCost, LocalStart = await BrowserTime.ToLocalAsync(JS, Game.AutoStartAt) };
+        ready = true;
+        StateHasChanged();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy) return;
+        busy = true;
+        message = "";
+        try
+        {
+            using var client = ClientFactory.CreateClient("api");
+            client.DefaultRequestHeaders.Authorization = new("Bearer", Token);
+            using var response = await client.PutAsJsonAsync($"api/games/{Game.GameId}", new CreateGameRequest
+            {
+                Name = edit.Name.Trim(), GiftCost = edit.GiftCost,
+                AutoStartAt = await BrowserTime.ToUtcAsync(JS, edit.LocalStart)
+            });
+            failed = !response.IsSuccessStatusCode;
+            message = Localizer[failed ? await ApiErrorReader.ReadCodeAsync(response) : "ChangesSaved"];
+            if (!failed) await OnChanged.InvokeAsync();
+        }
+        catch (ArgumentException) { failed = true; message = Localizer["invalid_local_time"]; }
+        catch { failed = true; message = Localizer["ConnectionError"]; }
+        finally { busy = false; }
+    }
+
+    private sealed class EditModel
+    {
+        [Required, MaxLength(200)] public string Name { get; set; } = "";
+        [Range(0, int.MaxValue)] public int GiftCost { get; set; }
+        public DateTime? LocalStart { get; set; }
+    }
+}

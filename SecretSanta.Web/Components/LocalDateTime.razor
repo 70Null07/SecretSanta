@@ -1,0 +1,16 @@
+@inject IJSRuntime JS
+<time datetime="@Value.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">@text</time>
+
+@code {
+    [Parameter] public DateTime Value { get; set; }
+    private DateTime? displayed;
+    private string text = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (displayed == Value) return;
+        displayed = Value;
+        text = await JS.InvokeAsync<string>("secretSanta.formatDateTime", Value);
+        StateHasChanged();
+    }
+}
