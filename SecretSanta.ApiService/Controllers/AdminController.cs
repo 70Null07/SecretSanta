@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -10,7 +11,7 @@ namespace SecretSanta.ApiService.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = "Admin")]
-public sealed class AdminController(AppDbContext db, GameService games) : ControllerBase
+public sealed class AdminController(AppDbContext db, GameService games, IPasswordHasher<User> passwordHasher) : ControllerBase
 {
     [HttpGet("users")]
     public async Task<IActionResult> Users(string? search = null, int page = 1, CancellationToken ct = default)
@@ -51,6 +52,8 @@ public sealed class AdminController(AppDbContext db, GameService games) : Contro
         user.Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
         user.IsAdmin = request.IsAdmin;
         user.IsBlocked = request.IsBlocked;
+        if (request.NewPassword is not null)
+            user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword);
         try
         {
             await db.SaveChangesAsync(ct);
