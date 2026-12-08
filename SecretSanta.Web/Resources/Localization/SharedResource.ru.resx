@@ -575,6 +575,8 @@
   <data name="Active" xml:space="preserve"><value>Активен</value></data>
   <data name="Edit" xml:space="preserve"><value>Изменить</value></data>
   <data name="EditUser" xml:space="preserve"><value>Редактирование пользователя</value></data>
+  <data name="AdminNewPassword" xml:space="preserve"><value>Новый пароль</value></data>
+  <data name="AdminNewPasswordHint" xml:space="preserve"><value>Оставьте пустым, чтобы сохранить текущий пароль. Новый пароль — от 8 до 200 символов.</value></data>
   <data name="AllowAdminAccess" xml:space="preserve"><value>Права администратора</value></data>
   <data name="BlockAccount" xml:space="preserve"><value>Заблокировать вход</value></data>
   <data name="BlockAccountHint" xml:space="preserve"><value>Блокировка сразу закрывает доступ. Участие в играх сохраняется: при необходимости удалите участника из игры до жеребьёвки.</value></data>

@@ -84,6 +84,7 @@
                 <div class="field"><label for="user-display-name">@Localizer["DisplayName"]</label><InputText id="user-display-name" @bind-Value="editUser.DisplayName" maxlength="100" /></div>
                 <div class="field"><label for="user-real-name">@Localizer["RealName"]</label><InputText id="user-real-name" @bind-Value="editUser.RealName" maxlength="200" /></div>
                 <div class="field"><label for="user-email">@Localizer["Email"]</label><InputText id="user-email" type="email" @bind-Value="editUser.Email" maxlength="320" /></div>
+                <div class="field"><label for="user-new-password">@Localizer["AdminNewPassword"]</label><InputText id="user-new-password" type="password" autocomplete="new-password" @bind-Value="editUser.NewPassword" maxlength="200" /><p class="muted">@Localizer["AdminNewPasswordHint"]</p></div>
                 <label class="check-field"><InputCheckbox @bind-Value="editUser.IsAdmin" disabled="@(editUser.UserId == userId)" /> @Localizer["AllowAdminAccess"]</label>
                 <label class="check-field"><InputCheckbox @bind-Value="editUser.IsBlocked" disabled="@(editUser.UserId == userId)" /> @Localizer["BlockAccount"]</label>
                 <p class="muted">@Localizer["BlockAccountHint"]</p>

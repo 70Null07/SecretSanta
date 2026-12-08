@@ -109,6 +109,33 @@ assert users["total"] == 4 and len(users["items"]) == 4
 assert all("passwordHash" not in row for row in users["items"])
 print("PASS: role revocation, blocking, unblocking, self-lockout and duplicate identity protection")
 
+# Admin password changes: optional, write-only and protected by server authorization.
+old_password = "Integration-Test-Password-123!"
+new_password = "Integration-New-Password-456!"
+member_path = f"api/admin/users/{member['id']}"
+member_update = {"displayName": member["name"], "isAdmin": False, "isBlocked": False}
+def login_member(password, expected=200):
+    return api("POST", "api/auth/login", body={
+        "identifier": member["name"], "password": password}, expected=expected)
+
+api("PUT", member_path, outsider["token"], {**member_update, "newPassword": new_password}, expected=403)
+api("PUT", member_path, body={**member_update, "newPassword": new_password}, expected=401)
+for invalid in ["short", "x" * 201, " " * 8]:
+    api("PUT", member_path, admin["token"], {**member_update, "newPassword": invalid}, expected=400)
+for unchanged in [{}, {"newPassword": None}, {"newPassword": ""}]:
+    api("PUT", member_path, admin["token"], {**member_update, **unchanged})
+login_member(old_password)
+api("PUT", member_path, admin["token"], {**member_update, "newPassword": new_password})
+login_member(old_password, expected=401)
+_, new_login = login_member(new_password)
+assert new_login["user"]["userId"] == member["id"]
+member["token"] = new_login["token"]
+_, users = api("GET", f"api/admin/users?search={prefix}", admin["token"])
+assert all("passwordHash" not in row and "newPassword" not in row for row in users["items"])
+update_user(member)
+login_member(new_password)
+print("PASS: optional admin password change, authorization, validation and write-only credentials")
+
 
 def create_game(suffix, participants=(), auto_start=None):
     _, game = api("POST", "api/games", owner["token"], {

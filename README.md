@@ -64,6 +64,9 @@ administrators. They provide:
 - Searchable, paginated lists of all users and games.
 - Editing of display names, full names, email, administrator access and account
   blocking. Password hashes are never returned.
+- Setting a new password in the user edit dialog (8–200 characters). Leave it
+  blank to keep the current password. Existing JWTs remain valid until expiry;
+  no password or password hash is returned by the API.
 - Game settings, schedules, invitations, participant removal and manual starts
   through the game page.
 - Game deletion with confirmation, including its memberships, invitations,
