@@ -9,6 +9,14 @@ public sealed class AdminUserDto
     public string DisplayName { get; set; } = "";
     [StringLength(200)] public string? RealName { get; set; }
     [EmailAddress, StringLength(320)] public string? Email { get; set; }
+    private string? newPassword;
+    [StringLength(200, MinimumLength = 8)]
+    [RegularExpression(@"[\s\S]*\S[\s\S]*")]
+    public string? NewPassword
+    {
+        get => newPassword;
+        set => newPassword = string.IsNullOrEmpty(value) ? null : value;
+    }
     public bool IsAdmin { get; set; }
     public bool IsBlocked { get; set; }
     public int GameCount { get; set; }
